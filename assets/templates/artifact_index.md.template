@@ -1,21 +1,5 @@
 # {{PROJECT_NAME}} sources
 
-Read by task scope. Location and filenames do not confer authority.
-
-## Responsible sources
-
-| Source | Owns and when to read | Status, limits, and access |
-|---|---|---|
-| {{SOURCE}} | {{RESPONSIBILITY_AND_TRIGGER}} | {{AUTHORITY_SCOPE_AND_ACCESS}} |
-
-## Local material and assets
-
-{{USEFUL_LOCAL_SOURCES_AND_ASSET_LOCATIONS}}
-
-## Placement and lifecycle
-
-{{PLACEMENT_POLICY_OR_POINTER_TO_ITS_OWNER}}
-
-## Historical retrieval
-
-{{VERSION_HISTORY_OR_EXISTING_RETENTION_SOURCE}}
+| When you need to | Start here |
+|---|---|
+| {{TASK_OR_QUESTION}} | {{LINK_TO_RESPONSIBLE_SOURCE}} |

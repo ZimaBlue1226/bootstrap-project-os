@@ -1,19 +1,5 @@
 # {{PROJECT_NAME}} context
 
-Stable confirmed project facts. Current handoff is in `current_work.md`; detailed sources are located through `artifact_index.md`.
-
-## Purpose and scope
-
 {{PROJECT_PURPOSE_USERS_AND_SCOPE}}
 
-## Stable principles and constraints
-
 {{STABLE_PRINCIPLES_WITH_RELEVANT_RATIONALE}}
-
-## System and responsibility boundaries
-
-{{MAJOR_PARTS_AND_RESPONSIBILITY_BOUNDARIES}}
-
-## Material unknowns
-
-{{MATERIAL_UNKNOWNS_OR_REMOVE_SECTION}}

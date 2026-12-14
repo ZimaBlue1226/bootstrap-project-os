@@ -2,23 +2,11 @@
 
 Use the project's coherent existing layout. Physical location helps retrieval but does not confer authority; a draft in `docs/` remains a draft if that is its declared state.
 
-## Minimal default
+## Choosing a location
 
-When no useful convention exists:
+Put a draft where its next editor will look. A feature folder, a design tool or the existing issue may already hold its context. Keep maintained instructions with the people or tools that use them. Group files when different owners, access requirements or delivery methods call for it.
 
-| Location | Responsibility | Exit or maintenance condition |
-|---|---|---|
-| Root entries | Collaboration rules, context, handoff, navigation, tool-required files | Update only the entry whose responsibility changed |
-| `docs/` | Maintained local domain material, useful background, durable interactive examples | Rewrite current conclusions; retire material whose purpose ended |
-| `runbooks/` | Confirmed repeatable procedures | Update when the reusable method changes |
-| `tools/` | Reusable automation and tests | Maintain with behavior and dependency changes |
-| `work/` | Drafts, candidate assets, or research requiring continuation | Extract adopted outcomes into their owner, then retain only useful unfinished work |
-| `assets/` | Adopted local assets and design sources | Follow the project's delivery and versioning policy |
-| `.tmp/` | Reproducible intermediates, temporary exports, one-off output | Remove after verification when no continuing use remains |
-
-These are destinations, not directories to precreate. Start flat; group files when actual dependencies, ownership, or access need it. Preserve engineering structures and external-first conventions.
-
-Large assets are not universally excluded from Git. Decide using the project's actual versioning, licensing, delivery, and storage conventions. A specific project's local drive layout is not a reusable default.
+For assets, follow the team's versioning, licensing, delivery and storage conventions. If a file is local to one device, give the next editor the location and transfer details they need.
 
 ## Existing material
 
@@ -36,8 +24,8 @@ Completion alone does not determine disposal. A completed report can remain usef
 
 ## Access and cleanup
 
-External canonical sources stay external; retain a direct reference and access boundary rather than a local mirror. Record sensitive locations without reading their content. Inspect large assets only at indexed paths required by the task.
+Link to the responsible external source and note access details when they matter. Record sensitive locations without reading their content. Inspect a large asset when the task requires it, using the path supplied by the user or the responsible source.
 
 Before recursive cleanup, resolve explicit absolute targets inside the intended workspace, reject links and junctions, and inspect the selected subtree for independent repositories and protected content. Use one filesystem mechanism, process only known paths, and avoid extension-wide deletion. Keep needed uncommitted work before cleanup.
 
-Persist the simple placement policy once in agent rules or the existing index, with a pointer from the other. Add detailed asset locations only where needed. Do not repeat the directory policy in every entry.
+Document a placement convention where people need it if the convention is hard to infer. Register assets or sources that a collaborator would otherwise have trouble finding.

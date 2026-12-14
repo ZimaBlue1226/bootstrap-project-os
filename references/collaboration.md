@@ -2,23 +2,23 @@
 
 ## Establish the working baseline
 
-Distinguish the designated shared version from the checkout used for execution. Record the real repository and baseline according to the project's policy; do not import a reference project's GitHub account, default branch, shell, or local drive paths.
+Use this guidance when the task depends on a working copy or shared version. For a repository, use its actual remote and collaboration policy. For a hosted document or design file, establish which version and editing surface the collaborators use.
 
-At a new task, environment switch, or resumed interrupted edit, inspect the repository root, remote, branch, commit, and worktree changes. Fetch the designated remote when network access and policy allow. Repeating fetch on every message during uninterrupted editing adds no useful assurance.
+Check the checkout when preparing shared edits or integration, resuming unpublished work, or making a claim about a repository version. Inspect the relevant branch and local changes. Fetch when the task needs the remote baseline and project policy and access allow it. A discussion based on supplied material can proceed directly.
 
 For a clean checkout on the designated branch, compare it with its remote counterpart. A fast-forward can update an exclusively behind checkout when the project permits it. Reread changed sources afterward.
 
-Preserve dirty worktrees and local commits. Determine ownership before integrating. Do not automatically stash, reset, discard, or force-push. Continue the original task on its existing baseline when appropriate; use a separate worktree from the verified remote for unrelated work that must not mix with it.
+Preserve dirty worktrees and local commits. Determine ownership before integrating. Avoid automatically stashing, resetting, discarding, or force-pushing. Continue the original task on its existing baseline when appropriate. An isolated worktree is useful when unrelated edits would otherwise mix.
 
 If fetching fails, state the current branch and known commit without claiming synchronization. Continue safe reads. Follow the user's or project's offline-edit policy; network failure does not silently authorize divergent writes.
 
 ## Coordinate by ownership
 
-A single active editor can use the project's normal checkout. Concurrent implementation agents need isolated worktrees or equivalent isolated copies and non-overlapping ownership. Read-only reviews can share sources; disposable evaluation projects can use isolated temporary directories.
+Coordinate when concurrent edits could overwrite one another. In code, separate branches or worktrees may be appropriate. For a shared asset, the team might divide ownership, use the tool's collaboration features or take turns saving. Follow the conventions of the surface being edited.
 
 Delegation is conditional on the task and available authorization, not a standing instruction to spawn agents. When used, give each agent the concrete outcome, source references, baseline, allowed files or systems, validation expectation, and limits on external actions. Give an independent evaluator raw inputs and a realistic request without the intended answer or suspected defect.
 
-The coordinator integrates outcomes, checks conflicts and combined behavior, and updates shared handoff state. Subagent completion does not itself mean integration, acceptance, or release. Avoid several agents concurrently maintaining the same current-work file or remote document.
+The coordinator integrates outcomes, checks conflicts and combined behavior, and records any remaining dependency where the next collaborator will need it. Subagent completion does not itself mean integration, acceptance, or release. Avoid several agents concurrently maintaining the same current-work file or remote document.
 
 ## Publish and hand off
 

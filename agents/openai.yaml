@@ -1,4 +1,4 @@
 interface:
   display_name: "Bootstrap Project OS"
-  short_description: "Build or simplify project sources and agent handoffs"
-  default_prompt: "Use $bootstrap-project-os to establish or refactor this project's source ownership, cold-start route, and document maintenance using its existing facts and conventions."
+  short_description: "Help collaborators find project sources and resume work"
+  default_prompt: "Use $bootstrap-project-os to improve how a collaborator finds the right sources for an actual project task."

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only structural validation. Semantic readiness requires a separate review."""
+"""Read-only validation of the project routes selected for a task."""
 
 from __future__ import annotations
 
@@ -8,73 +8,52 @@ import json
 import re
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
-from inspect_project import SKIP_DIRS, is_sensitive_name
+from project_routes import COMMENT, INLINE_CODE, Markdown, Target, external, local_target, unfenced
 
-CORE_FILES = {
+
+CORE_FILES = {  # Historical names, not required files.
     "collaboration_rules": "AGENTS.md",
     "stable_context": "project_context.md",
     "current_work": "current_work.md",
     "artifact_navigation": "artifact_index.md",
 }
 OPTIONAL_ROLES = {"durable_decisions", "effective_history"}
-ROLE_MAP_PATTERN = re.compile(r"<!--\s*project-os:role-map=(.*?)-->", re.DOTALL)
-GROUNDING_PATTERN = re.compile(r"<!--\s*project-os:grounding-status=(.*?)-->", re.DOTALL)
-PLACEHOLDER_PATTERNS = (
-    re.compile(r"\{\{[^}\n]+\}\}"),
-    re.compile(r"\[TODO:[^\]\n]+\]", re.IGNORECASE),
-)
+MARKDOWN = {".md", ".markdown", ".mdown"}
+ENTRY_CANDIDATES = ("AGENTS.md", "README.md", "CLAUDE.md")
 
 
-def issue(severity: str, code: str, message: str, path: str | None = None) -> dict[str, str]:
-    result = {"severity": severity, "code": code, "message": message}
-    if path:
-        result["path"] = path
-    return result
+class EmptyDocument(ValueError):
+    """An existing textual source has no content."""
 
 
-def safe_local_source(root: Path, value: str) -> Path:
-    """Reject unsafe owners before reading any of their content."""
-    if "\\" in value or ":" in value or "#" in value or "?" in value:
-        raise ValueError("Use a project-relative POSIX file path without fragments.")
-    relative = Path(value)
-    if relative.is_absolute() or ".." in relative.parts or not relative.parts:
-        raise ValueError("Role source must stay within the project root.")
-    protected = SKIP_DIRS | {"archive", "archives", ".ssh", ".skill-build"}
-    current = root
-    for part in relative.parts:
-        if part.casefold() in protected or is_sensitive_name(part):
-            raise ValueError("Role source enters a protected or non-current location.")
-        current = current / part
-        if current.is_symlink() or getattr(current, "is_junction", lambda: False)():
-            raise ValueError("Role sources must not traverse links or junctions.")
-        if current.is_dir() and (current / ".git").exists():
-            raise ValueError("Register an independent repository externally; do not read through it.")
-    if not current.resolve().is_relative_to(root):
-        raise ValueError("Role source resolves outside the project root.")
-    return current
+def declaration(text: str, key: str) -> str | None:
+    visible = INLINE_CODE.sub(" ", unfenced(text))
+    prefix = r"<!--\s*project-os:" + re.escape(key) + "="
+    starts = re.findall(prefix, visible)
+    if not starts:
+        return None
+    match = re.search(prefix + r"(.*?)-->", visible, re.DOTALL)
+    if len(starts) != 1 or match is None:
+        raise ValueError(f"Expected one complete project-os:{key} comment.")
+    return match[1].strip()
 
 
 def resolve_roles(agents: str) -> dict[str, str]:
-    """Use four defaults plus explicit existing owners, without inventing sources."""
-    matches = ROLE_MAP_PATTERN.findall(agents)
-    if len(matches) > 1:
-        raise ValueError("Declare at most one project-os:role-map comment.")
-    if not matches:
-        if "project-os:role-map=" in agents:
-            raise ValueError("Malformed role-map comment.")
-        return dict(CORE_FILES)
+    """Read explicit legacy declarations. An ordinary Markdown entry needs none."""
+    value = declaration(agents, "role-map")
+    if value is None:
+        return {"collaboration_rules": "AGENTS.md"}
 
-    def unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        result: dict[str, Any] = {}
+    def unique_keys(pairs):
+        result = {}
         for key, value in pairs:
             if key in result:
                 raise ValueError(f"Duplicate role key: {key}")
             result[key] = value
         return result
 
-    mapping = json.loads(matches[0], object_pairs_hook=unique_keys)
+    mapping = json.loads(value, object_pairs_hook=unique_keys)
     if not isinstance(mapping, dict):
         raise ValueError("Role map must be a JSON object.")
     for role, source in mapping.items():
@@ -83,132 +62,266 @@ def resolve_roles(agents: str) -> dict[str, str]:
         if not isinstance(source, str) or not source.strip() or source != source.strip():
             raise ValueError(f"Invalid source for {role}.")
         if role == "collaboration_rules" and source != "AGENTS.md":
-            raise ValueError("AGENTS.md remains the local routing and safety entry.")
-    return {**CORE_FILES, **mapping}
+            raise ValueError("The legacy collaboration_rules mapping identifies AGENTS.md.")
+    return {"collaboration_rules": "AGENTS.md", **mapping}
 
 
-def is_external(source: str) -> bool:
-    if not source.startswith(("https://", "http://")):
-        return False
-    parsed = urlsplit(source)
-    if not parsed.hostname or parsed.username or parsed.password or any(c.isspace() for c in source):
-        raise ValueError("External owners require an HTTP/HTTPS URL without embedded credentials.")
-    return True
+class RouteCheck:
+    def __init__(self, root: Path):
+        self.root = root
+        self.base = root / "AGENTS.md"
+        self.issues: list[dict[str, str]] = []
+        self.documents: dict[Path, Markdown] = {}
+        self.texts: dict[Path, str] = {}
+        self.role_sources: dict[str, str] = {}
+        self.external_roles: list[str] = []
+        self.grounding_status = "undeclared"
+        self.checked_links = 0
+
+    def report(self, code, message, path, severity="error"):
+        item = {"severity": severity, "code": code, "message": message, "path": path}
+        if item not in self.issues:
+            self.issues.append(item)
+
+    def name(self, target):
+        path = target.path.relative_to(self.root).as_posix()
+        return f"{path}#{target.fragment}" if target.fragment else path
+
+    def read_text(self, path):
+        if path not in self.texts:
+            content = path.read_text(encoding="utf-8-sig")
+            if not content.strip():
+                raise EmptyDocument("Source document is empty.")
+            self.texts[path] = content
+        return self.texts[path]
+
+    def document(self, target):
+        path = target.path
+        if path not in self.documents:
+            self.documents[path] = Markdown(self.read_text(path))
+        doc = self.documents[path]
+        if target.fragment and target.fragment not in doc.sections:
+            raise ValueError(f"Missing Markdown heading: {target.fragment}")
+        return doc
+
+    def verify(self, target, *, owner=False):
+        path = target.path
+        markdown = path.suffix.lower() in MARKDOWN
+        if not path.exists() or ((owner or markdown) and not path.is_file()):
+            self.report("missing-core-role" if owner else "missing-target",
+                        "Declared destination is missing or has the wrong type.", self.name(target))
+            return False
+        try:
+            if markdown:
+                self.document(target)
+            elif owner and path.suffix.lower() in {".txt", ".rst"}:
+                self.read_text(path)
+        except EmptyDocument as exc:
+            self.report("empty-core-file" if owner or path == self.base else "invalid-document",
+                        str(exc), self.name(target))
+            return False
+        except (OSError, ValueError) as exc:
+            self.report("unreadable-role-source" if owner else "invalid-document", str(exc), self.name(target))
+            return False
+        if target.fragment and not markdown:
+            self.report("fragment-not-checked", "Check the fragment in the asset's renderer.", self.name(target), "review")
+        return True
+
+    def legacy_sources(self):
+        text = self.texts[self.base]
+        sources = resolve_roles(text)
+        links = set(self.documents[self.base].links())
+        prose = COMMENT.sub("", unfenced(text))
+        for role, name in CORE_FILES.items():
+            if role in sources:
+                continue
+            token = re.escape(name)
+            old_reference = not links and re.search(rf"(?m)^\s*{token}\s*$|\x60{token}\x60", prose)
+            if name in links or old_reference:
+                if local_target(self.root, self.base, name).path.is_file():
+                    sources[role] = name
+        return sources
+
+    def register_legacy(self):
+        self.role_sources = self.legacy_sources()
+        for role, source in self.role_sources.items():
+            if role == "collaboration_rules":
+                continue
+            try:
+                if external(source):
+                    if not source.startswith(("http://", "https://")):
+                        raise ValueError("External role owners must be HTTP(S) URLs.")
+                    if role not in self.external_roles:
+                        self.external_roles.append(role)
+                    self.report("external-role-unverified", f"External owner for {role}.", "AGENTS.md", "review")
+                    continue
+                target = local_target(self.root, self.base, source)
+                if self.verify(target, owner=True) and role == "stable_context" and target.path in self.texts:
+                    try:
+                        marker = declaration(self.texts[target.path], "grounding-status")
+                        if marker is not None:
+                            if marker not in {"ready", "needs-input"}:
+                                raise ValueError("Unknown grounding status.")
+                            self.grounding_status = marker
+                        if marker == "needs-input":
+                            self.report("declared-context-gap", "Check the declared context gap.", source, "review")
+                    except ValueError as exc:
+                        self.report("invalid-grounding-marker", str(exc), source)
+            except (ValueError, OSError) as exc:
+                self.report("unsafe-role-source", str(exc), "AGENTS.md")
+
+    def check_outgoing(self, target):
+        doc = self.documents.get(target.path)
+        if doc is None:
+            return
+        for value, optional in doc.link_entries(target.fragment):
+            if value is None:
+                self.report("missing-reference", "Missing Markdown reference definition.", self.name(target))
+                continue
+            try:
+                if not external(value):
+                    linked = local_target(self.root, target.path, value)
+                    self.checked_links += 1
+                    if optional and not linked.path.exists():
+                        self.report("missing-optional", "Optional local destination is absent.",
+                                    self.name(linked), "review")
+                    else:
+                        self.verify(linked)
+            except (OSError, ValueError) as exc:
+                self.report("unsafe-route", str(exc), self.name(target))
+
+    def matching_links(self, start, goal):
+        doc = self.documents.get(start.path)
+        if doc is None:
+            return
+        for value in doc.links(start.fragment):
+            if value is None:
+                continue
+            try:
+                if external(value):
+                    continue
+                linked = local_target(self.root, start.path, value)
+            except (OSError, ValueError):
+                continue  # Unrelated links are outside a selected chain.
+            if linked.path != goal.path or (goal.fragment and linked.fragment and linked.fragment != goal.fragment):
+                continue
+            yield goal if goal.fragment else linked
+
+    def route(self, names):
+        first = local_target(self.root, self.base, names[0])
+        if not self.verify(first):
+            return
+        if first.path == self.base and not first.fragment and len(names) == 1:
+            try:
+                self.register_legacy()
+            except (ValueError, OSError) as exc:
+                self.report("invalid-role-map", str(exc), "AGENTS.md")
+        if len(names) == 1:
+            self.check_outgoing(first)
+            return
+        current = [first]
+        for name in names[1:]:
+            goal = local_target(self.root, self.base, name)
+            found = list(dict.fromkeys(link for start in current for link in self.matching_links(start, goal)))
+            if not found:
+                self.report("unreachable-hop", f"No link to {self.name(goal)} in the reachable source or sections.",
+                            ", ".join(self.name(target) for target in current))
+                return
+            self.checked_links += 1
+            if not self.verify(goal):
+                return
+            doc = self.documents.get(goal.path)
+            if doc is None:
+                if not goal.fragment and found[0].fragment:
+                    self.verify(found[0])
+                current = found
+            else:
+                current = [target for target in found if not target.fragment or target.fragment in doc.sections]
+                if not current:
+                    self.verify(found[0])  # Report the broken incoming fragment.
+                    return
+
+    def rendered(self, source, tokens):
+        target = local_target(self.root, self.base, source)
+        if target.fragment or target.path.suffix.lower() not in MARKDOWN:
+            raise ValueError("--rendered expects a project-relative Markdown output file.")
+        if self.verify(target):
+            remaining = sorted(token for token in tokens if token in self.texts[target.path])
+            if remaining:
+                self.report("unresolved-placeholder", "Unfilled package tokens: " + ", ".join(remaining), source)
 
 
-def validate(root: Path) -> dict[str, Any]:
+def validate(root: Path, routes=None, rendered=()) -> dict[str, Any]:
     root = root.resolve()
     if not root.is_dir():
         raise ValueError(f"Project root is not a directory: {root}")
-
-    issues: list[dict[str, str]] = []
-    cache: dict[Path, str | None] = {}
-
-    def read_owner(source: str) -> str | None:
-        try:
-            path = safe_local_source(root, source)
-        except ValueError as exc:
-            issues.append(issue("error", "unsafe-role-source", str(exc), source))
-            return None
-        if path in cache:
-            return cache[path]
-        cache[path] = None
-        if not path.is_file():
-            issues.append(issue("error", "missing-core-role", "Declared owner is not a readable file.", source))
-            return None
-        try:
-            text = path.read_text(encoding="utf-8-sig")
-        except (OSError, UnicodeError):
-            issues.append(issue("error", "unreadable-role-source", "Cannot read owner as UTF-8.", source))
-            return None
-        cache[path] = text
-        if not text.strip():
-            issues.append(issue("error", "empty-core-file", "Declared owner is empty.", source))
-        elif any(pattern.search(text) for pattern in PLACEHOLDER_PATTERNS):
-            issues.append(issue("error", "unresolved-placeholder", "Unresolved template placeholder.", source))
-        return text
-
-    agents = read_owner("AGENTS.md") or ""
-    try:
-        role_sources = resolve_roles(agents)
-    except ValueError as exc:
-        issues.append(issue("error", "invalid-role-map", str(exc), "AGENTS.md"))
-        role_sources = dict(CORE_FILES)
-
-    contents: dict[str, str] = {"collaboration_rules": agents}
-    external_roles: list[str] = []
-    for role, source in role_sources.items():
-        if role == "collaboration_rules":
-            continue
-        try:
-            external = is_external(source)
-        except ValueError as exc:
-            issues.append(issue("error", "unsafe-role-source", str(exc)))
-            continue
-        if external:
-            external_roles.append(role)
-            issues.append(issue("review", "external-role-unverified",
-                                f"Verify access, scope and freshness of the external owner for {role}."))
+    check = RouteCheck(root)
+    selection = list(routes or [])
+    if not selection and not rendered:
+        for name in ENTRY_CANDIDATES:
+            candidate = root / name
+            if candidate.is_symlink() or candidate.exists():
+                selection = [[name]]
+                break
         else:
-            text = read_owner(source)
-            if text is not None:
-                contents[role] = text
-        if agents and source not in agents:
-            issues.append(issue("error", "unregistered-role-source",
-                                f"AGENTS.md does not register the owner for {role}.", "AGENTS.md"))
-
-    grounding_status = "undeclared"
-    context = contents.get("stable_context", "")
-    markers = GROUNDING_PATTERN.findall(context)
-    if markers:
-        if len(markers) != 1 or markers[0].strip() not in {"ready", "needs-input"}:
-            issues.append(issue("error", "invalid-grounding-marker",
-                                "Use at most one optional ready or needs-input declaration.",
-                                role_sources["stable_context"]))
-        else:
-            grounding_status = markers[0].strip()
-            if grounding_status == "needs-input":
-                issues.append(issue("review", "declared-context-gap",
-                                    "Review the material context gaps declared by the project.",
-                                    role_sources["stable_context"]))
-    elif "project-os:grounding-status=" in context:
-        issues.append(issue("error", "invalid-grounding-marker", "Malformed grounding comment.",
-                            role_sources["stable_context"]))
-
-    errors = sum(item["severity"] == "error" for item in issues)
+            check.report("entry-not-selected", "Select the project's existing entry with --route PATH.", ".")
+    for route in selection:
+        if not route:
+            raise ValueError("An empty route has no starting point.")
+        try:
+            check.route(route)
+        except (OSError, ValueError) as exc:
+            check.report("unsafe-role-source", str(exc), "(selected route)")
+    if rendered:
+        templates = Path(__file__).resolve().parents[1] / "assets/templates"
+        tokens = {token for file in templates.glob("*.template")
+                  for token in re.findall(r"\{\{\w+\}\}", file.read_text(encoding="utf-8"))}
+        for source in rendered:
+            try:
+                check.rendered(source, tokens)
+            except (OSError, ValueError) as exc:
+                check.report("invalid-rendered-source", str(exc), "(selected template output)")
+    errors = sum(item["severity"] == "error" for item in check.issues)
     return {
         "project_root": str(root),
         "status": "invalid" if errors else "valid",
         "structure_status": "fail" if errors else "pass",
         "semantic_status": "not_checked",
-        "role_sources": role_sources,
-        "external_roles": external_roles,
-        "grounding_status": grounding_status,
+        "routes": selection,
+        "rendered": list(rendered),
+        "checked_local_links": check.checked_links,
+        "role_sources": check.role_sources,
+        "external_roles": check.external_roles,
+        "grounding_status": check.grounding_status,
         "errors": errors,
-        "review_items": sum(item["severity"] == "review" for item in issues),
-        "issues": issues,
-        "note": "Structural checks only. Review current facts, source scope, access, and cold-start behavior separately.",
+        "review_items": len(check.issues) - errors,
+        "issues": check.issues,
+        "note": "Only the selected routes and declarations were checked. External access and task behavior were not tested.",
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", required=True, help="Project root directory.")
+    parser.add_argument("--root", type=Path, required=True, help="Project root directory.")
+    parser.add_argument("--route", nargs="+", action="append", metavar="PATH[#HEADING]",
+                        help="Check one source's links, or an ordered chain of project-relative destinations. Repeatable.")
+    parser.add_argument("--rendered", action="append", default=[], metavar="FILE",
+                        help="Check a newly rendered package template for its unfilled tokens.")
     parser.add_argument("--json", action="store_true", help="Emit JSON instead of text.")
     args = parser.parse_args()
     try:
-        report = validate(Path(args.root))
+        report = validate(args.root, args.route, args.rendered)
     except (OSError, UnicodeError, ValueError) as exc:
         parser.error(str(exc))
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print(f"Project OS structure: {report['status'].upper()}; semantic review: NOT CHECKED")
-        print(f"Errors: {report['errors']}; review items: {report['review_items']}")
+        for route in report["routes"]:
+            print("Route: " + " -> ".join(route))
+        print(f"Errors: {report['errors']}; review items: {report['review_items']}; local links: {report['checked_local_links']}")
         for item in report["issues"]:
-            location = f" [{item['path']}]" if "path" in item else ""
-            print(f"- {item['severity'].upper()} {item['code']}{location}: {item['message']}")
-        print(report["note"])
+            print(f"- {item['severity'].upper()} {item['code']} [{item['path']}]: {item['message']}")
     return 1 if report["errors"] else 0
 
 

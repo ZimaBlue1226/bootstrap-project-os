@@ -54,6 +54,21 @@ class ProjectOSTests(unittest.TestCase):
         self.assertEqual(set(p.name for p in self.root.iterdir()),
                          {"AGENTS.md", "project_context.md", "current_work.md", "artifact_index.md"})
 
+    def test_absent_optional_link_is_review_only_and_local_to_one_link(self):
+        self.put("README.md", "[preview](preview.html)（如存在） [real](mix.wav)\n"
+                             "[other][p] (optional)\n[p]: other.html\n")
+        result = validate(self.root)
+        self.assertEqual(result["errors"], 1)
+        self.assertEqual({i["path"] for i in result["issues"] if i["severity"] == "review"},
+                         {"preview.html", "other.html"})
+        self.assertEqual(result["checked_local_links"], 3)
+        self.assertEqual(validate(self.root, [["README.md", "preview.html"]])["errors"], 1)
+
+    def test_optional_marker_cannot_hide_bad_fragment_or_unsafe_route(self):
+        self.put("README.md", "[one](guide.md#gone) (optional) [two](../out.md)（如存在）")
+        self.put("guide.md", "# Intro")
+        self.assertEqual(self.codes(validate(self.root)), {"invalid-document", "unsafe-route"})
+
     def test_no_self_reference_required(self):
         self.seed()
         path = self.root / "AGENTS.md"
@@ -69,33 +84,32 @@ class ProjectOSTests(unittest.TestCase):
         after = {str(p.relative_to(self.root)): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(before, after)
 
-    def test_rendered_templates_form_usable_structure(self):
+    def test_templates_can_be_used_independently(self):
+        templates = Path(__file__).resolve().parents[2] / "assets/templates"
         values = {
             "PROJECT_NAME": "Atlas",
-            "GIT_AND_COORDINATION_POLICY": "Inspect branch and worktree before editing; publish only on request.",
-            "ASSET_PLACEMENT_RULES": "docs holds specifications; work holds drafts; create directories only as needed.",
-            "PROJECT_PURPOSE_USERS_AND_SCOPE": "Atlas helps local walkers discover trails, without booking.",
-            "STABLE_PRINCIPLES_WITH_RELEVANT_RATIONALE": "Offline discovery keeps the pilot usable without a signal.",
-            "MAJOR_PARTS_AND_RESPONSIBILITY_BOUNDARIES": "Local catalog and client; domain details are in registered sources.",
-            "MATERIAL_UNKNOWNS_OR_REMOVE_SECTION": "No material unknown blocks this document handoff.",
-            "CURRENT_STAGE_AND_IMMEDIATE_OUTCOME": "Pilot released by user confirmation; review feedback next.",
-            "NEXT_ACTIONS_WITH_SOURCES_AND_MATERIAL_BLOCKERS": "Collect the pilot feedback. No confirmed blocker.",
-            "BASELINE_UNSYNCHRONIZED_WORK_AND_ACCESS_LIMITS": "Local synthetic fixture; no external deployment access.",
-            "SOURCE": "project_context.md",
-            "RESPONSIBILITY_AND_TRIGGER": "Project purpose and scope; read during cold start.",
-            "AUTHORITY_SCOPE_AND_ACCESS": "User-confirmed synthetic project context.",
-            "USEFUL_LOCAL_SOURCES_AND_ASSET_LOCATIONS": "No separate local assets are needed for this fixture.",
-            "PLACEMENT_POLICY_OR_POINTER_TO_ITS_OWNER": "The entry owns placement policy.",
-            "VERSION_HISTORY_OR_EXISTING_RETENTION_SOURCE": "Git retains committed versions; untracked files need preservation.",
+            "PROJECT_SPECIFIC_PURPOSE_OR_SCOPE": "An offline walking guide.",
+            "WHEN_TO_USE_WHICH_EXISTING_SOURCE": "Use [trail notes](trails.md) to plan a walk.",
+            "WORKING_AGREEMENTS_THAT_AFFECT_ACTION": "Check path closures before publishing.",
+            "PROJECT_PURPOSE_USERS_AND_SCOPE": "Helps walkers plan short trips.",
+            "STABLE_PRINCIPLES_WITH_RELEVANT_RATIONALE": "Offline lookup is needed on the route.",
+            "HANDOFF_SCOPE": "River trail repairs",
+            "WHAT_THE_NEXT_COLLABORATOR_NEEDS": "The temporary bridge closes on Monday.",
+            "LINK_TO_THE_WORK_IN_PROGRESS": "[Trail notes](trails.md)",
+            "TASK_OR_QUESTION": "Plan a walk",
+            "LINK_TO_RESPONSIBLE_SOURCE": "[Trail notes](trails.md)",
         }
-        templates = Path(__file__).resolve().parents[2] / "assets/templates"
+        self.put("trails.md", "River trail")
         for template in templates.glob("*.template"):
-            rendered = template.read_text(encoding="utf-8")
+            output = template.name.removesuffix(".template")
+            body = template.read_text(encoding="utf-8")
+            self.put(output, body)
+            self.assertIn("unresolved-placeholder", self.codes(validate(self.root, rendered=[output])))
             for key, value in values.items():
-                rendered = rendered.replace("{{" + key + "}}", value)
-            self.put(template.name.removesuffix(".template"), rendered)
-        self.assertEqual(validate(self.root)["issues"], [])
-        self.assertEqual(len(list(self.root.iterdir())), 4)
+                body = body.replace("{{" + key + "}}", value)
+            self.put(output, body)
+            self.assertEqual(validate(self.root, [[output]], [output])["issues"], [])
+            (self.root / output).unlink()
 
     def test_reuse_existing_readme_status_and_adr(self):
         self.seed({"stable_context": "README.md", "current_work": "STATUS.md",
@@ -159,21 +173,148 @@ class ProjectOSTests(unittest.TestCase):
         self.put("project_context.md", "<!-- project-os:grounding-status=ready")
         self.assertEqual(validate(self.root)["status"], "invalid")
 
-    def test_missing_owner_and_registration(self):
-        self.seed()
-        (self.root / "current_work.md").unlink()
-        self.assertIn("missing-core-role", self.codes(validate(self.root)))
-        self.seed()
-        self.put("AGENTS.md", "Read project_context.md, then artifact_index.md.")
-        self.assertIn("unregistered-role-source", self.codes(validate(self.root)))
+    def test_no_global_roles_or_index_required(self):
+        self.put("AGENTS.md", "This is a single-file project.")
+        self.assertEqual(validate(self.root)["issues"], [])
+        self.put("README.md", "Legacy notes can stay here.")
+        self.put("AGENTS.md", "The former current_work.md was retired. See [notes](README.md).")
+        self.assertEqual(validate(self.root)["role_sources"], {"collaboration_rules": "AGENTS.md"})
 
-    def test_placeholders_empty_and_unreadable_content(self):
+    def test_use_an_existing_entry_without_creating_another(self):
+        self.put("CLAUDE.md", "Discuss the supplied idea.")
+        self.assertEqual(validate(self.root)["routes"], [["CLAUDE.md"]])
+        self.put("README.md", "Start with the [draft](topic.md).")
+        self.put("topic.md", "Ideas under discussion.")
+        self.assertEqual(validate(self.root)["routes"], [["README.md"]])
+        self.assertEqual(validate(self.root)["checked_local_links"], 1)
+        self.put("AGENTS.md", "Use the entry for the task.")
+        self.assertEqual(validate(self.root)["routes"], [["AGENTS.md"]])
+        self.assertEqual(validate(self.root, [["README.md"]])["checked_local_links"], 1)
+
+    def test_custom_named_entry_or_misplaced_directory(self):
+        self.put("START.md", "Choose the appropriate source.")
+        self.assertIn("entry-not-selected", self.codes(validate(self.root)))
+        self.assertEqual(validate(self.root, [["START.md"]])["issues"], [])
+        (self.root / "AGENTS.md").mkdir()
+        self.assertTrue(validate(self.root)["errors"])
+        self.assertTrue(validate(self.root, rendered=["AGENTS.md"])["errors"])
+
+    def test_follow_the_reachable_section_when_two_links_share_a_file(self):
+        self.put("README.md", "[team](index.md#people) and [work](index.md#topics)")
+        self.put("index.md", "# People\nOther collaborators.\n# Topics\n[brief](brief.md)\n"
+                 "# Old\n[retired](outdated.md)")
+        self.put("brief.md", "Current brief.")
+        chain = ["README.md", "index.md", "brief.md"]
+        self.assertEqual(validate(self.root, [chain])["issues"], [])
+        self.assertIn("unreachable-hop", self.codes(validate(self.root, [[*chain[:2], "outdated.md"]])))
+        self.put("README.md", "[old](index.md#gone) and [work](index.md#topics)")
+        self.assertEqual(validate(self.root, [chain])["issues"], [])
+        self.assertTrue(validate(self.root)["errors"])  # A full check of README still catches its broken link.
+
+    def test_legacy_bindings_still_work_and_are_distinct_from_clickable_routes(self):
         self.seed()
-        for content in ("{{UNRESOLVED}}", "[TODO: add context]", ""):
-            self.put("current_work.md", content)
-            self.assertEqual(validate(self.root)["status"], "invalid")
-        (self.root / "current_work.md").write_bytes(b"\xff\xfe\x00")
+        self.put("artifact_index.md", "[draft](draft.md)")
+        self.put("draft.md", "Unfinished topic.")
+        self.assertEqual(validate(self.root)["issues"], [])
+        route = [["AGENTS.md", "artifact_index.md", "draft.md"]]
+        self.assertIn("unreachable-hop", self.codes(validate(self.root, route)))
+        self.put("AGENTS.md", "See [the index](artifact_index.md).")
+        self.assertEqual(validate(self.root, route)["issues"], [])
+        self.put("AGENTS.md", '<!-- project-os:role-map={\n    "stable_context": "draft.md"\n} -->')
+        self.assertEqual(validate(self.root)["role_sources"]["stable_context"], "draft.md")
+        self.assertIn("unreachable-hop", self.codes(validate(self.root, [["AGENTS.md", "draft.md"]])))
+
+    def test_missing_declared_file_or_mapped_owner(self):
+        self.put("AGENTS.md", "See [guide](guide.md).")
+        self.assertIn("missing-target", self.codes(validate(self.root)))
+        self.put("AGENTS.md", '<!-- project-os:role-map={"stable_context":"elsewhere.md"} -->')
+        self.assertIn("missing-core-role", self.codes(validate(self.root)))
+
+    def test_scoped_multihop_and_missing_section_or_destination(self):
+        self.put("AGENTS.md", "Start at [index](docs/index.md).")
+        self.put("docs/index.md", "# Research\n[other](missing.md)\n# Sketches\n[board][board]\n"
+                 "# More\n[board]: ../design/guide%20v2.md#草图\n")
+        self.put("design/guide v2.md", "# 草图\nUse the current board.")
+        chain = ["AGENTS.md", "docs/index.md#sketches", "design/guide v2.md#草图"]
+        self.assertEqual(validate(self.root, [chain])["checked_local_links"], 2)
+        self.assertEqual(validate(self.root, [chain, ["docs/index.md#sketches"]])["issues"], [])
+        self.assertIn("missing-target", self.codes(validate(self.root, [["docs/index.md"]])))
+        self.assertIn("unreachable-hop", self.codes(validate(self.root, [["AGENTS.md", chain[-1]]])))
+        self.put("design/guide v2.md", "# Other heading")
+        self.assertTrue(validate(self.root, [chain])["errors"])
+        (self.root / "design/guide v2.md").unlink()
+        self.assertIn("missing-target", self.codes(validate(self.root, [chain])))
+
+    def test_user_supplied_start_can_be_outside_the_entry_route(self):
+        self.put("work/draft.md", "[live](board.svg)")
+        self.put("work/board.svg", "<svg/>")
+        self.assertEqual(validate(self.root, [["work/draft.md", "work/board.svg"]])["issues"], [])
+
+    def test_code_examples_are_not_routes_or_obligations(self):
+        self.put("AGENTS.md", "\x60[code](not-here.md)\x60\n<!-- [old](missing.md) -->\n"
+                 "~~~md\n<!-- project-os:role-map={bad} -->\n[example](other.md)\n~~~\n"
+                 "[Live](brief.md#scope)")
+        self.put("brief.md", "# Scope\nUser examples: {{user_name}} and [TODO: translate this].")
+        self.assertEqual(validate(self.root)["issues"], [])
+        self.assertEqual(validate(self.root, rendered=["brief.md"])["issues"], [])
+        self.put("brief.md", "# Scope\n{{PROJECT_NAME}}\n")
+        self.assertEqual(validate(self.root)["issues"], [])
+        self.assertIn("unresolved-placeholder", self.codes(validate(self.root, rendered=["brief.md"])))
+
+    def test_example_declarations_do_not_override_real_links(self):
+        self.put("AGENTS.md", "\x60<!-- project-os:role-map={bad} -->\x60\n"
+                 "<!-- retired current_work.md -->\n\x60<!--\x60\n[Live](brief.md)")
+        self.put("brief.md", "Current work on this topic.")
+        self.put("current_work.md", "")
+        self.assertEqual(validate(self.root)["issues"], [])
+        self.assertEqual(validate(self.root)["checked_local_links"], 1)
+        self.put("AGENTS.md", "<!--   project-os:role-map={}")
+        self.assertIn("invalid-role-map", self.codes(validate(self.root)))
+
+    def test_fragments_in_non_markdown_assets_defer_to_the_renderer(self):
+        self.put("README.md", "[component](library.html#playback)")
+        self.put("library.html", "<html></html>")
+        result = validate(self.root)
+        self.assertEqual(result["errors"], 0)
+        self.assertIn("fragment-not-checked", self.codes(result))
+
+    def test_empty_mapped_plain_text_owner_is_reported(self):
+        self.put("AGENTS.md", '<!-- project-os:role-map={"stable_context":"overview.txt"} -->')
+        self.put("overview.txt", "")
+        self.assertIn("empty-core-file", self.codes(validate(self.root)))
+
+    def test_empty_and_unreadable_mapped_documents(self):
+        self.seed({"stable_context": "README.md"})
+        self.put("README.md", "")
+        self.assertTrue(validate(self.root)["errors"])
+        (self.root / "README.md").write_bytes(b"\xff\xfe\x00")
         self.assertIn("unreadable-role-source", self.codes(validate(self.root)))
+
+    def test_mapped_section_and_unrelated_sibling_section(self):
+        self.put("AGENTS.md", '<!-- project-os:role-map={"stable_context":"README.md#purpose"} -->')
+        self.put("README.md", "# Purpose\n[art](art.svg)\n# Other\n[old](missing.svg)")
+        self.put("art.svg", "<svg/>")
+        self.assertEqual(validate(self.root)["issues"], [])
+        self.assertEqual(validate(self.root, [["README.md#purpose"]])["issues"], [])
+        self.put("README.md", "# Different heading")
+        self.assertTrue(validate(self.root)["errors"])
+
+    def test_ordinary_links_are_checked_before_opening_protected_targets(self):
+        for target in ("../outside.md", "%2e%2e/outside.md", ".git/config", "secrets/private.md",
+                       "nested/docs/guide.md", "file:///outside.txt"):
+            with self.subTest(target=target):
+                self.put("nested/.git", "gitdir: independent")
+                self.put("AGENTS.md", "[source](" + target + ")")
+                self.assertIn("unsafe-route", self.codes(validate(self.root)))
+
+    def test_asset_destinations_are_never_opened_as_documents(self):
+        self.put("guide.md", "[asset](sample.pen)")
+        (self.root / "sample.pen").write_bytes(b"\xff\xfe\x00")
+        self.assertEqual(validate(self.root, [["guide.md", "sample.pen"]])["issues"], [])
+
+    def test_broken_reference_in_checked_section(self):
+        self.put("AGENTS.md", "[source][never-defined]")
+        self.assertIn("missing-reference", self.codes(validate(self.root)))
 
     def test_invalid_role_maps(self):
         for value in ('[]', '{bad}', '{"unknown":"file.md"}', '{"stable_context":null}',
@@ -226,6 +367,7 @@ class ProjectOSTests(unittest.TestCase):
             result = validate(self.root)
             self.assertEqual(result["status"], "invalid")
             self.assertIn("unsafe-role-source", self.codes(result))
+            self.assertIn("unsafe-role-source", self.codes(validate(self.root, [["#start"]])))
         self.seed({"stable_context": "docs/context.md"})
         with patch.object(Path, "is_junction", lambda p: p.name == "docs", create=True):
             self.assertIn("unsafe-role-source", self.codes(validate(self.root)))
@@ -280,7 +422,7 @@ class ProjectOSTests(unittest.TestCase):
         result = subprocess.run(command, text=True, encoding="utf-8", capture_output=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["semantic_status"], "not_checked")
-        (self.root / "current_work.md").unlink()
+        self.put("AGENTS.md", "[broken](missing.md)")
         self.assertEqual(subprocess.run(command, capture_output=True).returncode, 1)
         command[-2] = str(self.root / "missing")
         self.assertEqual(subprocess.run(command, capture_output=True).returncode, 2)

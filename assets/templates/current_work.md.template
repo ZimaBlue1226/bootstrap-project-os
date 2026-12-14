@@ -1,15 +1,5 @@
-# {{PROJECT_NAME}} current work
+# {{HANDOFF_SCOPE}}
 
-Keep only what affects the next action. Detailed execution status remains at its registered owner.
+{{WHAT_THE_NEXT_COLLABORATOR_NEEDS}}
 
-## Current goal
-
-{{CURRENT_STAGE_AND_IMMEDIATE_OUTCOME}}
-
-## Next actions and blockers
-
-{{NEXT_ACTIONS_WITH_SOURCES_AND_MATERIAL_BLOCKERS}}
-
-## Handoff
-
-{{BASELINE_UNSYNCHRONIZED_WORK_AND_ACCESS_LIMITS}}
+{{LINK_TO_THE_WORK_IN_PROGRESS}}

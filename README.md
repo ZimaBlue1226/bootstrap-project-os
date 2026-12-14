@@ -4,22 +4,11 @@
 
 A Codex skill for making projects resumable across agents and environments, and for simplifying existing project governance.
 
-A collaborator should be able to recover the current goal, find the responsible source, and act within the right boundaries without replaying chat history. The skill builds those routes while keeping maintenance proportional to the project.
+Start with a real task. Use the project's existing instructions, work in progress and responsible sources to find what a collaborator needs. Add guidance where a wrong starting point, lost handoff, or duplicated decision actually causes trouble.
 
-## The model
+## How it works
 
-| Responsibility | Default owner | What belongs there |
-|---|---|---|
-| Collaboration | `AGENTS.md` | Reading order, operating boundaries, coordination, update routing |
-| Stable context | `project_context.md` | Purpose, scope, stable principles and system boundaries |
-| Current handoff | `current_work.md` | The current goal, blockers and next useful action |
-| Navigation | `artifact_index.md` | Responsible sources, access boundaries, asset locations |
-
-These are responsibilities, not four mandatory new files. Reuse existing README, status, index, or external owners. Normal cold start reads the rules, context, and handoff, then uses the index for the relevant domain.
-
-Decisions and useful rationale stay with the rule they explain. Git or document-system history records changes. General changelogs, independent decision ledgers, archive copies, and migration inventories are not default outputs. Existing ADRs, user-facing release notes, and audit records remain when they have a distinct purpose.
-
-Requirements, design, code, execution tracking, and observed runtime state answer different questions. Their authority is scoped; a newer runtime observation does not silently rewrite a requirement.
+A small project might use one entry and a few links. An established team might keep its README, shared status document, source index, and trackers. Topic-specific handoffs and external systems are also supported. Keep useful conventions and record coordination details only where someone will use them. Requirements, design, implementation and observed behavior each establish different facts.
 
 ## Use
 
@@ -35,7 +24,7 @@ Use $bootstrap-project-os to audit this project. Report material problems withou
 Use $bootstrap-project-os to refactor this older installation. Preserve useful facts and rationale, remove redundant maintenance, and verify cold start and update routing.
 ```
 
-Bootstrap creates missing routes. Onboard grounds missing facts. Audit is read-only. Repair changes an established system within the requested scope.
+Bootstrap creates missing routes and gathers background when needed. An audit reports findings. A repair changes the affected sources within the requested scope.
 
 A repair reads existing owners before writing. It restructures their current account, reconciles affected references, and retires redundant material only after checking consumers, unique information, authorization, and historical recovery. It does not apply another project's product rules, local paths, or release policy.
 
@@ -63,18 +52,16 @@ python -B -m unittest discover -s scripts/tests -v
 
 The inspector reads metadata, skips sensitive and large-asset areas, and respects links and nested-repository boundaries. Use the target project's stricter exclusions when needed.
 
-The validator reads role owners without changing files. It reports `status: valid|invalid`, `structure_status: pass|fail`, and `semantic_status: not_checked`. Exit code is 0 for structurally valid, 1 for invalid, and 2 for invalid CLI input or an unusable root. External owners are registered without fetching them.
+The validator tries `AGENTS.md`, `README.md`, then `CLAUDE.md`. Use `--route SOURCE` to select any document or section. Use `--route ENTRY INDEX DESTINATION` to check a chain. Legacy role maps still work. Use `--rendered FILE` for a newly filled package template. A project may keep a shared status document, context file or index as needed. [Validation guide](references/validation-rubric.md)
 
-This structural status replaces the previous automated `ready|ready_with_gaps|invalid` contract. A reviewed handoff may still use `READY`, `READY_WITH_GAPS`, or `INVALID`, based on actual source and cold-start checks. Missing legacy markers and optional logs are not defects.
-
-Alternative role owners use an optional mapping in AGENTS. Explicit legacy mappings for purposeful decision or history sources remain supported. See [validation](references/validation-rubric.md) for the schema and behavioral checks.
+JSON reports retain `status`, `structure_status`, and `semantic_status: not_checked`. Exit codes are 0 for a valid checked scope, 1 for a structural issue, and 2 for invalid input. External sources are never fetched.
 
 In a restricted environment, set the process's standard `TMP` and `TEMP` to a writable scratch directory before running tests. The tests create and clean isolated synthetic projects there.
 
 ## Package maintenance
 
-`SKILL.md` is the agent entry. References contain conditional procedures; four templates help create missing owners; scripts implement deterministic checks. The two READMEs describe the package for people.
+`SKILL.md` is the agent entry. References contain conditional procedures; optional templates cover several common needs; scripts implement deterministic checks. The two READMEs describe the package for people.
 
-For material changes, run script regressions and realistic isolated trials on both a new project and an established one. Review actual decisions and artifacts, including preservation of useful rationale and untouched unrelated files. Do not treat phrase matching or a structural pass as behavioral evidence.
+Run regressions for changed behavior. Try representative work in isolation when an instruction changes what a collaborator will do. Include an established layout when compatibility is affected. Inspect the resulting decisions and artifacts.
 
 Keep repository source, installed copies, and the remote distinct. Publish only with authorization, verify the resulting remote commit, and state which copies were updated.

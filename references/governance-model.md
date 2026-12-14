@@ -8,7 +8,7 @@ Judge a document by the decision it enables. Keep it when it has a continuing ow
 
 The useful optimization is reliable continuation with low reading and maintenance cost. Shortness alone is not success: deleting the reason for a constraint can make a concise document misleading.
 
-## Project structure
+## Sources a task may need
 
 | Layer | Responsibility | Typical owner |
 |---|---|---|
@@ -16,11 +16,11 @@ The useful optimization is reliable continuation with low reading and maintenanc
 | Project context | Why the project exists, its scope and stable constraints | Context or an existing project overview |
 | Handoff | What matters next and what prevents progress | Current work or an existing status source |
 | Navigation | Where each relevant truth lives and when to read it | Source index |
-| Domain facts | Requirements, design, architecture, policy, methods | The registered domain document or system |
+| Domain facts | Requirements, design, architecture, policy, methods | The responsible document or system |
 | Implementation and operation | Code, execution status, configuration, observed behavior | Repository, tracker, or runtime system |
 | History | What changed and the historical versions | Git or the owning system's version history |
 
-These are responsibilities, not a required file tree. Four entry roles usually route to everything else. An existing README or tracker can serve a role; a small project can combine roles in clearly owned sections. Keep the cold-start route explicit.
+Use these questions to locate a gap. An entry can lead through an index or a relevant section. One source can cover several needs, and different topics can have different owners. Create a shared entry when the people using it would otherwise lose information or repeat work.
 
 ## Authority is scoped
 
@@ -30,7 +30,7 @@ There is no universal ranking in which runtime, code, or a newer document overri
 
 Only confirmed project-level facts belong in stable context. A task's phase, checklist, or detailed requirement stays with that task or domain. A document's size, filename, date, or polish does not confer wider authority.
 
-External canonical sources remain external. Register a direct reference, responsibility, relevant access boundary, and any observation date needed to interpret a snapshot. Read their current content before editing. An unavailable source remains unavailable; an old local export does not acquire its authority.
+Link to a responsible external source where someone needs to find it. Include access details or an observation date when they change how the reader can use it. Read its current content before editing. If only a local snapshot is available, identify it as such.
 
 ## Maintenance by responsibility
 
@@ -39,8 +39,8 @@ External canonical sources remain external. Register a direct reference, respons
 | Stable project identity or principle | Context, with detailed rules in their domain source |
 | Requirement, architecture, design, or policy | Its existing responsible source |
 | Confirmed choice and its still-relevant rationale | Beside the rule it explains, or an existing purposeful ADR |
-| Goal, blocker, or handoff | Current work, only to the extent needed for the next action |
-| Owner, source, or path changes | Source index and affected references |
+| Goal, blocker, or handoff | Beside the work in progress or in the team's existing coordination source, when it affects resumption |
+| Owner, source, or path changes | The links people use to reach it, including any affected index |
 | Cross-task collaboration rule | Agent rules |
 | Repeatable scenario-specific method | Existing runbook or method source |
 | Automation or test behavior | Tool or code source |
@@ -49,7 +49,7 @@ External canonical sources remain external. Register a direct reference, respons
 
 For an authorized change, read the current owner, update its conclusion in place, reconcile directly relevant current references, and inspect the result. Keep context, dependencies, exceptions, and rationale that still affect action. Remove superseded explanations, repetitions, and temporary discussion. Historical claims may remain where useful, with their original scope and date.
 
-Current work is a handoff, not the union of every old pending item. Completed items leave it when they no longer affect the next action. Paused work retains a restart condition only when useful. Partial completion closes only the confirmed scope. A skipped question stays unknown without becoming an invented blocker.
+When a handoff is useful, keep the facts needed to resume. Remove completed items once they no longer affect the next action. Keep a restart condition for paused work when someone needs it.
 
 Separate delivered documentation, accepted design, merged code, tested behavior, and deployed operation. A future plan can coexist with today's baseline if the version boundary is clear.
 

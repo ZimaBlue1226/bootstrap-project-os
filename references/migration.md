@@ -4,7 +4,7 @@ Use this when a project has overlapping context, changelogs, decision ledgers, a
 
 ## Inspect the responsibility before retiring the file
 
-Read the existing agent rules, context, current work, and source navigation. Then read the affected legacy material and its current owners. Check tracked and untracked changes, inbound references, automation consumers, and whether the old content is recoverable from version history.
+Read the applicable agent rules. Trace the task that uses the affected material, including its current owners and incoming links. Check tracked and untracked changes, inbound references, automation consumers, and whether the old content is recoverable from version history.
 
 Judge by purpose rather than filename:
 
@@ -25,7 +25,7 @@ Within authorized scope:
 
 1. Identify the current owner for each useful conclusion and rationale.
 2. Restructure that owner's content so it can be understood without the old ledger or chat. Merge repeated passages and qualify superseded states.
-3. Shorten current work to what changes the next action. Keep detailed execution state at its actual owner.
+3. Preserve handoff facts where the next collaborator will encounter them. A shared tracker, existing status document, or local draft can serve different readers. Retire an unused handoff only after its useful contents have a home.
 4. Update read routes, links, and any scripts that depended on retired files. If an old role map explicitly requires a retired log, remove that mapping.
 5. Verify information preservation, references, and recoverability, then retire the obsolete files. Use Git or the owning system's history for the change itself.
 
@@ -35,6 +35,6 @@ Keep any temporary migration checklist in the working area only while it serves 
 
 ## Verify the migration
 
-Run the structural validator and then use the cold-start and change-routing tests in [validation-rubric.md](validation-rubric.md). Verify that a new collaborator can recover the current rule and its reason, locate a historical version when needed, and make a normal change without updating unrelated entries.
+Check the affected routes and try resuming the work as described in [validation](validation-rubric.md). Verify that a new collaborator can recover the current rule and its reason, locate a historical version when needed, and make a normal change without updating unrelated entries.
 
 If history is shallow or unavailable, report that limitation. Never promise that an untracked file can be restored from Git. If a canonical external source cannot be read, preserve the uncertainty and leave dependent migrations pending while completing independent changes.

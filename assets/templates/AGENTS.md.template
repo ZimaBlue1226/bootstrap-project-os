@@ -1,29 +1,7 @@
-# {{PROJECT_NAME}} collaboration rules
+# {{PROJECT_NAME}} collaboration
 
-Read this entry, then `project_context.md` and `current_work.md`. Use `artifact_index.md` when locating sources or assets, then read only the domain material required by the task. Equivalent existing owners may replace these names when explicitly mapped.
+{{PROJECT_SPECIFIC_PURPOSE_OR_SCOPE}}
 
-## Act on current sources
+{{WHEN_TO_USE_WHICH_EXISTING_SOURCE}}
 
-Read the responsible source before editing. Separate confirmed rules, proposals, observed behavior, and unknowns. A task's status does not define the whole project. Preserve material conflicts and resolve only those that affect the authorized action.
-
-{{GIT_AND_COORDINATION_POLICY}}
-
-## Maintain the current account
-
-Update the responsible source in place, retaining relevant reasons, boundaries, exceptions, and evidence. Reconcile affected current references and remove superseded passages. A confirmed plan, delivered document, accepted change, tested implementation, and deployed behavior remain distinct.
-
-- Stable identity and principles belong in `project_context.md`.
-- Goals, blockers, and next actions belong in `current_work.md`; execution detail stays in its system.
-- Source ownership and locations belong in `artifact_index.md`.
-- Cross-task collaboration rules belong here; reusable procedures belong in their method source.
-- Decisions and rationale accompany the facts they explain. Edit history belongs in Git or the owning system.
-
-Update entries only when their responsibility changed. Preserve purposeful release notes or ADRs; do not create generic logs or recurring summaries without a distinct need. Discussion-only requests do not authorize writes.
-
-## Files and access
-
-{{ASSET_PLACEMENT_RULES}}
-
-Preserve unrelated work. Identify credentials by path without reading them. Load large assets only at required registered paths. Before moving or retiring content, check use, references, unique information, and recovery. Uncommitted content is not guaranteed by Git history.
-
-Use the current environment's paths, shell, and encoding. Reread changed sources and inspect the diff before delivery. State what was tested and where unsynchronized work remains.
+{{WORKING_AGREEMENTS_THAT_AFFECT_ACTION}}
