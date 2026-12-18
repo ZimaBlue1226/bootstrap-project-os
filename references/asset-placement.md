@@ -2,6 +2,10 @@
 
 Use the project's coherent existing layout. Physical location helps retrieval but does not confer authority; a draft in `docs/` remains a draft if that is its declared state.
 
+## Task scratch
+
+Use ignored `_scratch/<task>/` for disposable intermediate files in a new project. Do not create it until needed. Keep final assets, reusable tooling and required evidence outside scratch. Check outgoing references and needed inputs before calling a task folder disposable. Other tasks can still be active. Do not automatically delete anything. Treat existing alternate layouts, nested repositories, worktrees and sole copies separately.
+
 ## Choosing a location
 
 Put a draft where its next editor will look. A feature folder, a design tool or the existing issue may already hold its context. Keep maintained instructions with the people or tools that use them. Group files when different owners, access requirements or delivery methods call for it.

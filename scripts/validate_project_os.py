@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import json
 import re
 from pathlib import Path
@@ -15,12 +16,15 @@ from project_routes import COMMENT, INLINE_CODE, Markdown, Target, external, loc
 CORE_FILES = {  # Historical names, not required files.
     "collaboration_rules": "AGENTS.md",
     "stable_context": "project_context.md",
-    "current_work": "current_work.md",
     "artifact_navigation": "artifact_index.md",
 }
-OPTIONAL_ROLES = {"durable_decisions", "effective_history"}
+OPTIONAL_ROLES = {"current_work", "durable_decisions", "effective_history"}
 MARKDOWN = {".md", ".markdown", ".mdown"}
 ENTRY_CANDIDATES = ("AGENTS.md", "README.md", "CLAUDE.md")
+LEGACY_GUIDE_TOKENS = {
+    "{{PROJECT_SPECIFIC_PURPOSE_OR_SCOPE}}", "{{WHEN_TO_USE_WHICH_EXISTING_SOURCE}}",
+    "{{WORKING_AGREEMENTS_THAT_AFFECT_ACTION}}",
+}
 
 
 class EmptyDocument(ValueError):
@@ -180,11 +184,19 @@ class RouteCheck:
                 continue
             try:
                 if not external(value):
-                    linked = local_target(self.root, target.path, value)
+                    linked = local_target(self.root, target.path, value, history_link=True)
                     self.checked_links += 1
                     if optional and not linked.path.exists():
                         self.report("missing-optional", "Optional local destination is absent.",
                                     self.name(linked), "review")
+                    elif any(p.casefold() in {"archive", "archives"}
+                             for p in linked.path.relative_to(self.root).parts):
+                        if not linked.path.exists() or (linked.path.suffix.lower() in MARKDOWN
+                                                        and not linked.path.is_file()):
+                            self.report("missing-target", "Historical destination missing.", self.name(linked))
+                        elif linked.fragment:
+                            self.report("fragment-not-checked", "Archive headings not inspected.",
+                                        self.name(linked), "review")
                     else:
                         self.verify(linked)
             except (OSError, ValueError) as exc:
@@ -250,13 +262,36 @@ class RouteCheck:
             if remaining:
                 self.report("unresolved-placeholder", "Unfilled package tokens: " + ", ".join(remaining), source)
 
+    def review_agreements(self, template: Path):
+        """Prompt for the local context only if a seed has not yet been adapted."""
+        if self.base not in self.documents:
+            return
+        seed = template.read_text(encoding="utf-8").replace("{{PROJECT_NAME}}", self.root.name)
+        if self.texts[self.base].strip() == seed.strip():
+            self.report("scope-review",
+                        "Guide is still the generated seed. Add known project scope and real sources.",
+                        "AGENTS.md", "review")
 
-def validate(root: Path, routes=None, rendered=()) -> dict[str, Any]:
+
+def validate(root: Path, routes=None, rendered=(), *, new_project=False) -> dict[str, Any]:
     root = root.resolve()
     if not root.is_dir():
         raise ValueError(f"Project root is not a directory: {root}")
     check = RouteCheck(root)
+    if new_project:
+        from bootstrap_git import verify
+        try:
+            verify(root)
+        except (ValueError, OSError) as exc:
+            check.report("git-bootstrap", str(exc), ".")
+        for file in root.iterdir():
+            if file.name.casefold() in {"current_work.md", "current-work.md", "current work.md"}:
+                check.report("retired-handoff", "Keep next steps with the relevant task or draft.", file.name)
     selection = list(routes or [])
+    if new_project:
+        if ["AGENTS.md"] not in selection:
+            selection.insert(0, ["AGENTS.md"])
+        rendered = list(dict.fromkeys(["AGENTS.md", *rendered]))
     if not selection and not rendered:
         for name in ENTRY_CANDIDATES:
             candidate = root / name
@@ -276,11 +311,14 @@ def validate(root: Path, routes=None, rendered=()) -> dict[str, Any]:
         templates = Path(__file__).resolve().parents[1] / "assets/templates"
         tokens = {token for file in templates.glob("*.template")
                   for token in re.findall(r"\{\{\w+\}\}", file.read_text(encoding="utf-8"))}
+        tokens.update(LEGACY_GUIDE_TOKENS)
         for source in rendered:
             try:
                 check.rendered(source, tokens)
             except (OSError, ValueError) as exc:
                 check.report("invalid-rendered-source", str(exc), "(selected template output)")
+        if new_project:
+            check.review_agreements(templates / "AGENTS.md.template")
     errors = sum(item["severity"] == "error" for item in check.issues)
     return {
         "project_root": str(root),
@@ -308,9 +346,11 @@ def main() -> int:
     parser.add_argument("--rendered", action="append", default=[], metavar="FILE",
                         help="Check a newly rendered package template for its unfilled tokens.")
     parser.add_argument("--json", action="store_true", help="Emit JSON instead of text.")
+    parser.add_argument("--new-project", action="store_true",
+                        help="Also check AGENTS.md, local Git, ignore rules and retired handoffs in a fresh project.")
     args = parser.parse_args()
     try:
-        report = validate(args.root, args.route, args.rendered)
+        report = validate(args.root, args.route, args.rendered, new_project=args.new_project)
     except (OSError, UnicodeError, ValueError) as exc:
         parser.error(str(exc))
     if args.json:
@@ -326,4 +366,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # Preserve project names and findings even when Windows pipes default to a legacy code page.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     raise SystemExit(main())

@@ -18,11 +18,13 @@ Coordinate when concurrent edits could overwrite one another. In code, separate 
 
 Delegation is conditional on the task and available authorization, not a standing instruction to spawn agents. When used, give each agent the concrete outcome, source references, baseline, allowed files or systems, validation expectation, and limits on external actions. Give an independent evaluator raw inputs and a realistic request without the intended answer or suspected defect.
 
-The coordinator integrates outcomes, checks conflicts and combined behavior, and records any remaining dependency where the next collaborator will need it. Subagent completion does not itself mean integration, acceptance, or release. Avoid several agents concurrently maintaining the same current-work file or remote document.
+The coordinator integrates outcomes, checks conflicts and combined behavior, and records any remaining dependency with the affected task. Subagent completion does not itself mean integration, acceptance, or release. Avoid concurrent edits to the same document.
 
 ## Publish and hand off
 
-Commit, push, merge, deployment, and external messages follow the user's authorization and project policy. Fetching does not grant publication permission. Once publication is authorized, finish the reviewable change and relevant tests, fetch again, integrate remote changes, and push normally. On rejection, inspect the difference instead of forcing it. Verify the remote's actual resulting commit.
+Apply authorization to the named operation, destination and content. For a website, document or message, verify the result at that destination. Publication through those channels never grants permission to commit, merge or push Git changes.
+
+Only for an explicitly authorized Git push, verify the intended branch, changes and tests, refresh the remote baseline and compare it with the intended commit. If reconciliation requires an unauthorized operation, pause that step. Push normally within scope and verify the resulting remote commit. Inspect rejections without forcing a push.
 
 Report where unsynchronized work remains. Git does not transport untracked or ignored assets, installed tools, credentials, or access rights. A successful local test does not establish a second environment's readiness.
 

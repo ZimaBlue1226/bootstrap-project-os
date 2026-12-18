@@ -16,7 +16,7 @@ class Target:
     fragment: str = ""
 
 
-def local_target(root: Path, base: Path, value: str) -> Target:
+def local_target(root: Path, base: Path, value: str, *, history_link: bool = False) -> Target:
     """Check each component before following it, including before resolving '..'."""
     if not value.strip():
         raise ValueError("A route needs a project-relative path or a heading.")
@@ -37,7 +37,11 @@ def local_target(root: Path, base: Path, value: str) -> Target:
                                 (os.path.isreserved(part) if hasattr(os.path, "isreserved")
                                  else PureWindowsPath(part).is_reserved())):
             raise ValueError("Destination has an ambiguous or reserved Windows name.")
-        if part.casefold() in SKIP_DIRS | {"archive", "archives", ".ssh", ".skill-build"} or is_sensitive_name(part):
+        if part.casefold() == "_scratch":
+            raise ValueError("Durable project entries cannot depend on disposable _scratch targets.")
+        if not history_link and part.casefold() in {"archive", "archives"}:
+            raise ValueError("Archive material cannot be an active source.")
+        if part.casefold() in SKIP_DIRS | {".ssh", ".skill-build"} or is_sensitive_name(part):
             raise ValueError("Destination enters a protected location.")
         current = current / part
         if current.is_symlink() or getattr(current, "is_junction", lambda: False)():

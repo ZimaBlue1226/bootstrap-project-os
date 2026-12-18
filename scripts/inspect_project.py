@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,8 @@ from typing import Any
 
 
 SKIP_DIRS = {
+    "_scratch",
+    ".skill-build",
     ".git",
     ".hg",
     ".svn",
@@ -81,7 +84,6 @@ GOVERNANCE_NAMES = {
     "claude.md",
     "readme.md",
     "project_context.md",
-    "current_work.md",
     "decision_log.md",
     "artifact_index.md",
     "changelog.md",
@@ -277,4 +279,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # Preserve project names and findings even when Windows pipes default to a legacy code page.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     raise SystemExit(main())

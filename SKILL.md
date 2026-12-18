@@ -1,34 +1,31 @@
 ---
 name: bootstrap-project-os
-description: Use for project onboarding setup, collaboration audits, or repairing broken handoffs and shared instructions. Ordinary product discussions, source lookups, design and content work use the project’s own guidance directly.
+description: 冷启动或初始化独立新项目，建立本地 Git、忽略规则与精简的 AGENTS.md。也用于明确要求的项目协作审计、目录规范化、旧项目迁移与交接修复。已有项目开新会话、讨论或日常改稿直接沿用现有入口。
 ---
 
-# Bootstrap Project OS
+# Project OS 冷启动与维护
 
-Start with a task a collaborator actually needs to do. Find where they would start, which source answers their question, and what they might get wrong without project-specific guidance. A small project may already have everything it needs.
+按用户要求选范围。新会话不等于新项目。先看目标目录适用的指令、已有入口和实际任务，不因目录陌生就重建结构。
 
-## Choose the change
+## 新项目
 
-- For a **bootstrap**, reuse working conventions and add the missing directions. [Onboarding](references/onboarding-protocol.md) covers projects with little evidence.
-- For an **audit**, inspect the routes and report concrete problems. Leave the project untouched.
-- For a **repair**, update the sources and references affected by the request. Use [migration](references/migration.md) before retiring material with possible readers or unique content.
+按[冷启动说明](references/onboarding-protocol.md)确认项目根。用户指定的新目录尚不存在时按需创建。从本 Skill 所在目录运行以下命令。
 
-Read the applicable agent instructions and follow a task from its actual starting point. That may be a source the user supplied, an existing entry, a tracker record, or a draft. Consult project background when it affects the judgment. If the user is exploring a question, the outcome can remain open. Respect discussion-only requests.
+```sh
+python -X utf8 -B scripts/bootstrap_git.py --root "<项目根目录>" --init-project
+```
 
-When sources are hard to locate, `scripts/inspect_project.py --root <project-root>` can inventory names without reading contents. Respect the project's access and directory boundaries. Use [collaboration](references/collaboration.md) when a repository change, concurrent work, publication, or a version claim depends on the baseline.
+独立新项目默认建立本地 Git、忽略规则和缺失的 [AGENTS.md](assets/templates/AGENTS.md.template)。脚本只做基础设置。将用户已确认的项目用途、真实入口和特殊交付约束写进指南。探索方向保持开放，资料不足时不编造。已有仓库、父仓子目录和工作树沿用原布局。用户明确不要 Git 时跳过脚本。
 
-## Decide what belongs where
+让全局指令负责个人习惯，项目指南只留项目特例和其他协作者必须知道的边界。通用研究方法交给 `research` 等适用 Skill，无需复制全文或安装新技能。按需创建背景和索引，优先复用 README 等已有入口。不预建空目录、`current_work.md` 或同类进度总表。
 
-Keep the project-specific instruction that would change a collaborator's action. An entry can point to an existing index or to the relevant section of a source. A task-local note makes sense if the next person needs a fact the deliverable cannot show. A shared status document works when people already use it to coordinate across tasks.
+## 已有项目
 
-[The governance model](references/governance-model.md) distinguishes intended behavior, adopted decisions, implementation, and observations. Update the source that owns the change. Preserve the rationale or evidence that affects the next decision. Link to an external owner when that is where the team works.
+- 只审计时只读，沿真实任务检查现稿、引用、权限和交接。需要目录概览时用 `python -X utf8 -B scripts/inspect_project.py --root "<项目根目录>"`。
+- 明确要求修复时，按[迁移说明](references/migration.md)处理唯一信息、引用和使用方。依据[资料归属](references/governance-model.md)修复冲突，沿用已有职责和工具依赖。
+- [临时目录与资产](references/asset-placement.md)适用于迁移和收尾。不要将旧工作区、独立仓库、未验收草稿或唯一备份当作可丢弃缓存。
+- [协作与交付](references/collaboration.md)适用于并行修改、Git 基线和外部交付。分工不扩大授权，初始化不包含暂存、提交、配置远端或推送。
 
-Use the [templates](assets/templates/) individually if they save work. Choose the filename, location and sections that serve this project. For placement or safe cleanup, see [asset placement](references/asset-placement.md). Keep examples from previous projects out of general rules unless the user adopts them.
+## 验收
 
-## Check the result
-
-Try the affected task from the entry the next collaborator will actually receive. Can they reach the right source, respect its authority, and produce the requested outcome without unrelated reads or writes?
-
-Compare the actual instructions at both ends of a handoff. Check for conflicting authority or prerequisites. Keep optional material separate from blockers for this task. A link check cannot tell whether an instruction is current, a decision is approved, or a release is live.
-
-Use `scripts/validate_project_os.py --root <project-root>` for a conventional local entry. For a different entry, use `--route PATH`. A route can also name a section or trace several links through an index. Use `--rendered FILE` for an output you filled from a supplied template. Report what you tried and where any unpublished work lives. [Validation guide](references/validation-rubric.md)
+新建独立仓库运行 `python -X utf8 -B scripts/validate_project_os.py --root "<项目根目录>" --new-project`。已有项目或不使用 Git 时去掉 `--new-project`，按需用 `--route` 检查被修改的入口。用[真实任务试走](references/validation-rubric.md#try-the-work)一次讨论和一次交接。确认可从项目资料找到现稿和验收依据，临时目录移除后仍可接续。报告实际改动、Git 状态和未核实的部分。

@@ -1,4 +1,4 @@
 interface:
   display_name: "Bootstrap Project OS"
-  short_description: "Help collaborators find project sources and resume work"
-  default_prompt: "Use $bootstrap-project-os to improve how a collaborator finds the right sources for an actual project task."
+  short_description: "冷启动新项目，配置本地 Git、临时目录约定和项目协作入口"
+  default_prompt: "使用 $bootstrap-project-os 冷启动我指定的新项目，按已确认的用途建立精简的协作入口并验证。"

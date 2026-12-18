@@ -8,7 +8,7 @@ Start with a real task. Use the project's existing instructions, work in progres
 
 ## How it works
 
-A small project might use one entry and a few links. An established team might keep its README, shared status document, source index, and trackers. Topic-specific handoffs and external systems are also supported. Keep useful conventions and record coordination details only where someone will use them. Requirements, design, implementation and observed behavior each establish different facts.
+Start a new project with a useful entry and add context or an index where needed. Keep open questions with their topic or draft. Do not create `current_work.md` or a replacement progress ledger. Established teams can keep existing trackers. Resuming work in a new session does not trigger setup.
 
 ## Use
 
@@ -24,7 +24,7 @@ Use $bootstrap-project-os to audit this project. Report material problems withou
 Use $bootstrap-project-os to refactor this older installation. Preserve useful facts and rationale, remove redundant maintenance, and verify cold start and update routing.
 ```
 
-Bootstrap creates missing routes and gathers background when needed. An audit reports findings. A repair changes the affected sources within the requested scope.
+An explicit standalone project bootstrap sets up local Git, ignore rules and [working agreements in AGENTS.md](assets/templates/AGENTS.md.template). Adapt the guide to the project's purpose, sources, writing boundaries and verification needs. Keep personal defaults global and reusable methods in skills. Use ignored `_scratch/<task>/` only on demand. Keep deliverables and needed evidence independent of scratch. Existing repositories and worktrees are reused. Staging, committing, adding a remote and pushing require separate authorization. An audit is read-only.
 
 A repair reads existing owners before writing. It restructures their current account, reconciles affected references, and retires redundant material only after checking consumers, unique information, authorization, and historical recovery. It does not apply another project's product rules, local paths, or release policy.
 
@@ -42,21 +42,28 @@ Updating this skill does not migrate another project automatically. Invoke Repai
 
 ## Inspection and validation
 
-Python 3.12 or later; standard library only.
+Use Python 3.12 or later. New project setup and its checks also use Git. Run these commands from the skill directory. The first command preserves existing guides. Add project scope and source links, then run the second command and [try a discussion and a handoff](references/validation-rubric.md#try-the-work). The older `--init` option is for Git-only setup.
 
 ```bash
-python scripts/inspect_project.py --root <project-root>
-python scripts/validate_project_os.py --root <project-root> --json
-python -B -m unittest discover -s scripts/tests -v
+python -X utf8 -B scripts/bootstrap_git.py --root <project-root> --init-project
+python -X utf8 -B scripts/validate_project_os.py --root <project-root> --new-project
+```
+
+Ordinary read-only inspection, validation and package tests can run separately.
+
+```bash
+python -X utf8 -B scripts/inspect_project.py --root <project-root>
+python -X utf8 -B scripts/validate_project_os.py --root <project-root> --json
+python -X utf8 -B -m unittest discover -s scripts/tests -v
 ```
 
 The inspector reads metadata, skips sensitive and large-asset areas, and respects links and nested-repository boundaries. Use the target project's stricter exclusions when needed.
 
-The validator tries `AGENTS.md`, `README.md`, then `CLAUDE.md`. Use `--route SOURCE` to select any document or section. Use `--route ENTRY INDEX DESTINATION` to check a chain. Legacy role maps still work. Use `--rendered FILE` for a newly filled package template. A project may keep a shared status document, context file or index as needed. [Validation guide](references/validation-rubric.md)
+The validator tries `AGENTS.md`, `README.md`, then `CLAUDE.md`. Use `--route SOURCE` to select any document or section. Use `--route ENTRY INDEX DESTINATION` to check a chain. Legacy role maps still work. Use `--rendered FILE` for a newly filled package template. Reserve `--new-project` for fresh standalone projects. [Validation guide](references/validation-rubric.md)
 
 JSON reports retain `status`, `structure_status`, and `semantic_status: not_checked`. Exit codes are 0 for a valid checked scope, 1 for a structural issue, and 2 for invalid input. External sources are never fetched.
 
-In a restricted environment, set the process's standard `TMP` and `TEMP` to a writable scratch directory before running tests. The tests create and clean isolated synthetic projects there.
+Tests create and clean disposable projects. Use a writable temporary directory outside any checkout, setting `TMP` and `TEMP` if necessary.
 
 ## Package maintenance
 

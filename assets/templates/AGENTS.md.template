@@ -1,7 +1,9 @@
-# {{PROJECT_NAME}} collaboration
+# {{PROJECT_NAME}} 协作指南
 
-{{PROJECT_SPECIFIC_PURPOSE_OR_SCOPE}}
+优先沿用指定现稿。确认的范围和依据随对应正文维护，待定问题留在相关任务旁。
 
-{{WHEN_TO_USE_WHICH_EXISTING_SOURCE}}
+## 协作与交付
 
-{{WORKING_AGREEMENTS_THAT_AFFECT_ACTION}}
+- 调研时优先用可用的 `research` Skill，结论附可核对的出处。并行时划清写入范围，同一份现稿由一方编辑，主会话核验并整合。
+- 临时文件按需放在 `_scratch/<任务>/`，不提交。验收前将正式成果、必要证据和复用工具移至长期位置，检查移除本任务临时目录后能否继续使用。
+- 提交、合并、配置远端、推送、发布和外发须有明确授权。保留已有改动，凭证和敏感文件只登记必要路径。

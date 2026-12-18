@@ -45,14 +45,15 @@ class ProjectOSTests(unittest.TestCase):
     def codes(self, report):
         return {item["code"] for item in report["issues"]}
 
-    def test_four_owners_without_markers_or_logs(self):
+    def test_no_default_shared_handoff(self):
         self.seed()
         result = validate(self.root)
         self.assertEqual(result["status"], "valid")
         self.assertEqual(result["semantic_status"], "not_checked")
         self.assertEqual(result["issues"], [])
         self.assertEqual(set(p.name for p in self.root.iterdir()),
-                         {"AGENTS.md", "project_context.md", "current_work.md", "artifact_index.md"})
+                         {"AGENTS.md", "project_context.md", "artifact_index.md"})
+        self.assertNotIn("current_work", result["role_sources"])
 
     def test_absent_optional_link_is_review_only_and_local_to_one_link(self):
         self.put("README.md", "[preview](preview.html)（如存在） [real](mix.wav)\n"
@@ -93,13 +94,11 @@ class ProjectOSTests(unittest.TestCase):
             "WORKING_AGREEMENTS_THAT_AFFECT_ACTION": "Check path closures before publishing.",
             "PROJECT_PURPOSE_USERS_AND_SCOPE": "Helps walkers plan short trips.",
             "STABLE_PRINCIPLES_WITH_RELEVANT_RATIONALE": "Offline lookup is needed on the route.",
-            "HANDOFF_SCOPE": "River trail repairs",
-            "WHAT_THE_NEXT_COLLABORATOR_NEEDS": "The temporary bridge closes on Monday.",
-            "LINK_TO_THE_WORK_IN_PROGRESS": "[Trail notes](trails.md)",
             "TASK_OR_QUESTION": "Plan a walk",
             "LINK_TO_RESPONSIBLE_SOURCE": "[Trail notes](trails.md)",
         }
         self.put("trails.md", "River trail")
+        self.assertFalse((templates / "current_work.md.template").exists())
         for template in templates.glob("*.template"):
             output = template.name.removesuffix(".template")
             body = template.read_text(encoding="utf-8")

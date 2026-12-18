@@ -10,6 +10,7 @@ Judge by purpose rather than filename:
 
 | Existing material | Treatment |
 |---|---|
+| Legacy `current_work.md` | Leave it intact on an ordinary session start. During authorized retirement, move unique scope, evidence and open questions to their owning sources, remove recurring update instructions, verify inbound links and only then retire it. Do not replace it with another status ledger. |
 | General project changelog duplicating version history | Remove its recurring update requirement; retire it after preserving unique operational evidence |
 | Decision ledger repeating current specifications | Move still-useful rationale, constraints, and reversal conditions to the responsible source before retiring duplicates |
 | Maintained ADRs used in architecture reviews | Preserve their role and links; do not create a competing generic decision log |

@@ -14,7 +14,7 @@ The useful optimization is reliable continuation with low reading and maintenanc
 |---|---|---|
 | Collaboration | How to obtain context, act, coordinate, and update | Agent rules |
 | Project context | Why the project exists, its scope and stable constraints | Context or an existing project overview |
-| Handoff | What matters next and what prevents progress | Current work or an existing status source |
+| Handoff | What matters next and what prevents progress | Relevant task, draft or existing tracker |
 | Navigation | Where each relevant truth lives and when to read it | Source index |
 | Domain facts | Requirements, design, architecture, policy, methods | The responsible document or system |
 | Implementation and operation | Code, execution status, configuration, observed behavior | Repository, tracker, or runtime system |
